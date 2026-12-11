@@ -14,7 +14,7 @@ loss_fn:
   truncated_importance_sampling_type: tis
   truncated_importance_sampling_ratio: 2
   ratio_clip_c: 10
-  token_level_loss: false
+  normalization: sequence_mean
 checkpointing:
   enabled: true
   checkpoint_dir: results/grpo-muse-glimmer-30b-4n8g-automodel-single-controller-4k
