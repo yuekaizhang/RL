@@ -8,6 +8,8 @@ grpo:
   val_at_end: true
 
 policy:
+  # Bound the vocabulary-sized log-softmax workspace on long responses.
+  logprob_chunk_size: 2048
   train_global_batch_size: ${mul:${grpo.num_prompts_per_step},${grpo.num_generations_per_prompt}}
   automodel_cfg:
     tensor_parallel_size: 1
@@ -17,7 +19,7 @@ policy:
     vllm_cfg:
       async_engine: true
       tensor_parallel_size: 2
-      gpu_memory_utilization: 0.85
+      gpu_memory_utilization: 0.72
     colocated:
       enabled: false
       resources:
