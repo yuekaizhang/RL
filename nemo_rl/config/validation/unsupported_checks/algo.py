@@ -293,6 +293,18 @@ def check_single_controller(config: SingleControllerMasterConfig) -> None:
 
     # automodel training
     if automodel_enabled:
+        draft = get_draft_config(policy)
+        if draft is not None and draft.enabled:
+            if (
+                streaming
+                or async_rl.sampler.max_lookahead_versions != 0
+                or automodel["context_parallel_size"] != 1
+            ):
+                raise_unsupported_feature(
+                    feature="policy.draft.enabled",
+                    condition="using AutoModel SC with streaming, lookahead or context parallelism",
+                    suggestion="use full-batch dispatch, max_lookahead_versions=0 and context_parallel_size=1.",
+                )
         unsupported = {
             "ppo": ppo is not None,
             "loss_fn.positive_example_nll_weight": (

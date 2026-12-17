@@ -28,6 +28,7 @@ from nemo_rl.algorithms.single_controller_utils.config import (
     validate_single_controller_config,
 )
 from nemo_rl.config import EntryPoint, check_unsupported_feature
+from nemo_rl.config.utils import get_draft_config
 from nemo_rl.utils.config import load_config, register_omegaconf_resolvers
 
 
@@ -99,7 +100,6 @@ def test_gym_allows_async_engine_to_be_enabled_during_setup(config):
         ("policy.automodel_cfg.lora_cfg.enabled", True),
         ("policy.is_vlm", True),
         ("policy.tokenizer.use_processor", True),
-        ("policy.draft.enabled", True),
         ("policy.quant_cfg", "fp8"),
         ("policy.precision", "float16"),
     ],
@@ -207,3 +207,32 @@ def test_context_parallel_rejects_router_replay(
         check_unsupported_feature(
             MasterConfig(**config), entrypoint=EntryPoint.SINGLE_CONTROLLER
         )
+
+
+@pytest.mark.parametrize("suffix", ["", "-dspark", "-dflash", "-eagle3"])
+def test_full_batch_draft_recipes(suffix):
+    register_omegaconf_resolvers()
+    recipes = Path(__file__).resolve().parents[3] / "examples/configs/recipes/llm"
+    raw = load_config(str(recipes / f"grpo-qwen3-8b-4n8g-automodel-sc{suffix}.yaml"))
+    master = MasterConfig(**OmegaConf.to_container(raw, resolve=True))
+    check_unsupported_feature(master, entrypoint=EntryPoint.SINGLE_CONTROLLER)
+    validate_single_controller_config(master)
+    draft = get_draft_config(master.policy)
+    assert draft is not None and draft.enabled == bool(suffix)
+
+
+@pytest.mark.parametrize(
+    "path,value",
+    [
+        ("async_rl.min_groups_for_streaming_train", 1),
+        ("async_rl.sampler.max_lookahead_versions", 1),
+        ("policy.automodel_cfg.context_parallel_size", 2),
+    ],
+)
+def test_draft_requires_full_batch_la0(config, path, value):
+    raw = OmegaConf.create(config)
+    OmegaConf.update(raw, "policy.draft.enabled", True)
+    OmegaConf.update(raw, path, value)
+    master = MasterConfig(**OmegaConf.to_container(raw, resolve=True))
+    with pytest.raises(ValueError, match="policy.draft.enabled"):
+        check_unsupported_feature(master, entrypoint=EntryPoint.SINGLE_CONTROLLER)

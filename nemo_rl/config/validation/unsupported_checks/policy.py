@@ -88,7 +88,6 @@ def _check_automodel(
             "policy.automodel_cfg.lora_cfg.enabled": lora_enabled,
             "policy.is_vlm": policy.get("is_vlm"),
             "policy.tokenizer.use_processor": policy["tokenizer"].get("use_processor"),
-            "policy.draft.enabled": draft is not None and draft.enabled,
             "policy.quant_cfg": policy.get("quant_cfg") is not None,
             "policy.precision": policy["precision"] not in ("bfloat16", "float32"),
         }
